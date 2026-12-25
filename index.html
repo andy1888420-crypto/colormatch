@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#7B7971">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Color Match Challenge</title>
+<style>
+  :root {
+    --ink: #2E211B;
+    --cream: #FCF4E4;
+    --cream-deep: #EFE3CB;
+    --pill-dark: #3B2C24;
+    --gold-light: #FFD46E;
+    --gold-dark: #E89D32;
+    --green-btn: #D4F0B7;
+    --green-ink: #214B1A;
+    --bg-top: #8A8A80;
+    --bg-mid: #74726A;
+    --bg-bot: #5E5B53;
+    --font-ui: "Nunito", "Quicksand", "Fredoka", ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    font-family: var(--font-ui);
+    background: radial-gradient(circle at 30% 18%, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+    color: var(--ink);
+    touch-action: manipulation;
+  }
+
+  /* Subtle studio tabletop grain */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 90%, rgba(255, 245, 224, 0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 85% 12%, rgba(255, 255, 255, 0.06) 0%, transparent 40%);
+  }
+
+  .app {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Top bar */
+  .top-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 20;
+    min-height: 36px;
+  }
+
+  .badge-round {
+    background: rgba(46, 33, 27, 0.55);
+    color: #fff;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 247, 232, 0.3);
+    letter-spacing: 0.3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .icon-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .mini-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(46, 33, 27, 0.25);
+    padding: 0;
+    transition: transform 0.1s ease, opacity 0.2s ease;
+  }
+  .mini-btn:active { transform: translateY(2px) scale(0.95); }
+  .mini-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Title */
+  .title-wrap {
+    text-align: center;
+    margin-top: 2px;
+    z-index: 15;
+  }
+
+  h1.game-title {
+    margin: 0;
+    font-size: clamp(25px, 7.2vw, 33px);
+    font-weight: 900;
+    color: #FFFFFF;
+    letter-spacing: -0.3px;
+    line-height: 1.05;
+    -webkit-text-stroke: 5px var(--ink);
+    paint-order: stroke fill;
+    text-shadow: 0 4px 0 rgba(46, 33, 27, 0.35);
+  }
+
+  /* Target / Result Card Area */
+  .card-zone {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 10px;
+    z-index: 15;
+    min-height: 150px;
+  }
+
+  .card {
+    background: var(--cream);
+    border: 3.5px solid var(--ink);
+    border-radius: 20px;
+    box-shadow: 0 6px 0 rgba(46, 33, 27, 0.26);
+    padding: 12px 20px;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.22s ease;
+  }
+
+  /* Playing target card */
+  .target-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 256px;
+    max-width: 92%;
+  }
+
+  .target-swatch {
+    width: 58px;
+    height: 58px;
+    border-radius: 13px;
+    border: 2.5px solid var(--ink);
+    box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.38), inset 0 -4px 8px rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+  }
+
+  .target-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    flex: 1;
+  }
+
+  .target-label {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--ink);
+    opacity: 0.85;
+  }
+
+  .target-name {
+    font-size: clamp(17px, 4.7vw, 20px);
+    font-weight: 900;
+    color: var(--ink);
+    margin-top: 2px;
+    line-height: 1.15;
+  }
+
+  .best-pill {
+    font-size: 11px;
+    font-weight: 800;
+    color: #5d4638;
+    margin-top: 3px;
+    opacity: 0.8;
+  }
+
+  /* Results card */
+  .result-card {
+    width: min(312px, 92%);
+    padding: 16px 18px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .compare-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .compare-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .compare-swatch {
+    width: 100%;
+    height: 62px;
+    border-radius: 13px;
+    border: 2.5px solid var(--ink);
+    box-shadow: inset 0 4px 8px rgba(255, 255, 255, 0.25);
+  }
+
+  .compare-label {
+    font-size: 13.5px;
+    font-weight: 800;
+    text-align: center;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .score-ring {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 3.5px solid var(--ink);
+    background: #FFFDF7;
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    box-shadow: 0 3px 0 rgba(46, 33, 27, 0.14);
+  }
+
+  .meter-track {
+    width: 100%;
+    height: 12px;
+    background: #EADCC4;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #E89D32, #FFD46E);
+    transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+  }
+
+  .verdict-pill {
+    padding: 5px 18px;
+    border-radius: 999px;
+    border: 2.2px solid #357B59;
+    background: #F4FBF6;
+    color: #2B6D4E;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.1px;
+  }
+
+  .hint-toggle {
+    background: transparent;
+    border: none;
+    color: #6E5648;
+    font-size: 12px;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  .recipe-box {
+    width: 100%;
+    background: #F3E8D3;
+    border: 1.5px dashed #8B7364;
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  .result-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+  }
+
+  .btn-retry {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 3.5px solid var(--ink);
+    background: var(--cream);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 5px 0 rgba(46, 33, 27, 0.25);
+    transition: transform 0.1s ease;
+  }
+  .btn-retry:active { transform: translateY(3px) scale(0.96); }
+  .btn-retry svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .btn-next {
+    height: 58px;
+    padding: 0 28px;
+    border-radius: 999px;
+    border: 3.5px solid var(--ink);
+    background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold-dark) 100%);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 rgba(46, 33, 27, 0.25);
+    transition: transform 0.1s ease;
+  }
+  .btn-next:active { transform: translateY(3px) scale(0.96); }
+
+  /* Play Stage (Tubes + Bowl + Action Button) */
+  .stage {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 360px;
+  }
+
+  /* Overlay SVG for pouring paint streams */
+  #streamLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 12;
+  }
+
+  /* Floating confetti canvas */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  /* Stir / Submit circular button */
+  .action-btn {
+    position: absolute;
+    right: 6px;
+    bottom: clamp(320px, calc(min(390px, 95vw) * 0.636 + 150px), 410px);
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    border: 3.5px solid var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    z-index: 18;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+    box-shadow: 0 5px 0 rgba(46, 33, 27, 0.25);
+    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.22s ease, opacity 0.22s ease;
+  }
+
+  .action-btn.disabled {
+    background: #C4C2BC;
+    border-color: #6B6862;
+    color: #5C5954;
+    cursor: default;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+  }
+
+  .action-btn.stir {
+    background: linear-gradient(180deg, #FFD977 0%, #EBA43B 100%);
+  }
+
+  .action-btn.submit {
+    background: linear-gradient(180deg, #E2F7CB 0%, #BFE49E 100%);
+    color: var(--green-ink);
+  }
+
+  .action-btn:not(.disabled):active { transform: translateY(3px) scale(0.94); }
+  .action-btn svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Curved Rack + Tubes */
+  .rack-area {
+    position: relative;
+    width: 100%;
+    height: 158px;
+    margin-bottom: -14px;
+    z-index: 14;
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rack-area.hidden-rack {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+    pointer-events: none;
+  }
+
+  .rack-svg {
+    position: absolute;
+    left: 0;
+    bottom: 8px;
+    width: 100%;
+    height: 104px;
+    pointer-events: none;
+  }
+
+  .tubes-row {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 2px;
+  }
+
+  .tube-slot {
+    position: relative;
+    width: 20%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+    transform-origin: center bottom;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* Fan arc positioning matching Snap filter */
+  .tube-slot[data-idx="0"] { transform: translateY(-2px) rotate(-14deg); }
+  .tube-slot[data-idx="1"] { transform: translateY(-16px) rotate(-7deg); }
+  .tube-slot[data-idx="2"] { transform: translateY(-22px) rotate(0deg); }
+  .tube-slot[data-idx="3"] { transform: translateY(-16px) rotate(7deg); }
+  .tube-slot[data-idx="4"] { transform: translateY(-2px) rotate(14deg); }
+
+  .tube-svg-wrap {
+    width: clamp(58px, 16vw, 72px);
+    height: clamp(86px, 24vw, 108px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.11s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: center 70%;
+    filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.25));
+  }
+
+  .tube-slot.squeezing .tube-svg-wrap {
+    transform: scaleX(0.86) scaleY(1.06) translateY(3px);
+  }
+
+  .tube-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .tube-face {
+    transition: transform 0.1s ease;
+    transform-origin: 40px 54px;
+  }
+  .tube-slot.squeezing .tube-face {
+    transform: scaleX(0.82) scaleY(0.95) translateY(2px);
+  }
+
+  .ml-pill {
+    margin-top: -2px;
+    background: var(--pill-dark);
+    color: #fff;
+    font-size: clamp(11px, 3vw, 13px);
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 245, 228, 0.22);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.24);
+  }
+
+  .tube-slot[data-idx="0"] .ml-pill { transform: rotate(14deg); }
+  .tube-slot[data-idx="1"] .ml-pill { transform: rotate(7deg); }
+  .tube-slot[data-idx="3"] .ml-pill { transform: rotate(-7deg); }
+  .tube-slot[data-idx="4"] .ml-pill { transform: rotate(-14deg); }
+
+  .float-plus {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translate(-50%, 0);
+    background: rgba(46, 33, 27, 0.92);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 30;
+    animation: popUp 0.65s ease-out forwards;
+  }
+
+  @keyframes popUp {
+    0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+    18%  { opacity: 1; transform: translate(-50%, -6px) scale(1.06); }
+    75%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  /* Ceramic Mixing Bowl */
+  .bowl-wrap {
+    position: relative;
+    width: min(390px, 95vw);
+    aspect-ratio: 390 / 248;
+    margin-bottom: 4px;
+    z-index: 10;
+  }
+
+  .bowl-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.28));
+  }
+
+  #paintCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 11;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Subtle tip bar at bottom */
+  .tip-text {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: rgba(255, 250, 240, 0.72);
+    text-align: center;
+    margin-top: 2px;
+    min-height: 16px;
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<div class="app">
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="badge-round" id="roundBadge">1 / 18</div>
+    <div class="icon-actions">
+      <button class="mini-btn" id="clearBowlBtn" title="Clear bowl" aria-label="Clear bowl">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+      </button>
+      <button class="mini-btn" id="soundBtn" title="Toggle sound" aria-label="Toggle sound">
+        <svg id="soundIcon" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Title -->
+  <div class="title-wrap">
+    <h1 class="game-title">Color Match Challenge</h1>
+  </div>
+
+  <!-- Target Card OR Results Card -->
+  <div class="card-zone">
+    <div class="card target-card" id="targetCard">
+      <div class="target-swatch" id="targetSwatch"></div>
+      <div class="target-text">
+        <div class="target-label">Target Color</div>
+        <div class="target-name" id="targetName">Blossom Pink</div>
+        <div class="best-pill hidden" id="bestPill"></div>
+      </div>
+    </div>
+
+    <div class="card result-card hidden" id="resultCard">
+      <div class="compare-row">
+        <div class="compare-col">
+          <div class="compare-swatch" id="resTargetSwatch"></div>
+          <div class="compare-label" id="resTargetName">Blossom Pink</div>
+        </div>
+        <div class="compare-col">
+          <div class="compare-swatch" id="resMixSwatch"></div>
+          <div class="compare-label">Your Mix</div>
+        </div>
+      </div>
+      <div class="score-ring" id="scoreRing">0</div>
+      <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+      <div class="verdict-pill" id="verdictPill">So Close</div>
+      <button class="hint-toggle" id="hintToggleBtn" type="button">Show recipe ratio</button>
+      <div class="recipe-box hidden" id="recipeBox"></div>
+    </div>
+
+    <div class="result-actions hidden" id="resultActions">
+      <button class="btn-retry" id="retryBtn" type="button" aria-label="Retry this color">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button class="btn-next" id="nextBtn" type="button">
+        <span>Next color</span>
+        <span aria-hidden="true">&rsaquo;</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Interactive Mixing Stage -->
+  <div class="stage" id="stage">
+    <svg id="streamLayer" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+
+    <button class="action-btn disabled" id="actionBtn" type="button" aria-label="Stir paint">
+      <svg id="actionIcon" viewBox="0 0 24 24"><circle cx="9" cy="15" r="4"/><path d="M12 12L20 4"/></svg>
+      <span id="actionLabel">Stir</span>
+    </button>
+
+    <!-- Curved Rack + 5 Tubes -->
+    <div class="rack-area" id="rackArea">
+      <svg class="rack-svg" viewBox="0 0 380 104" preserveAspectRatio="none">
+        <!-- Back arc bar -->
+        <path d="M16 74 Q190 8 364 74" fill="none" stroke="#2E211B" stroke-width="18" stroke-linecap="round"/>
+        <path d="M16 74 Q190 8 364 74" fill="none" stroke="#FCF4E4" stroke-width="11" stroke-linecap="round"/>
+        <!-- Lower front rail -->
+        <path d="M28 90 Q190 36 352 90" fill="none" stroke="#2E211B" stroke-width="14" stroke-linecap="round"/>
+        <path d="M28 90 Q190 36 352 90" fill="none" stroke="#F4E7CF" stroke-width="8" stroke-linecap="round"/>
+      </svg>
+      <div class="tubes-row" id="tubesRow"></div>
+    </div>
+
+    <!-- Ceramic Bowl -->
+    <div class="bowl-wrap" id="bowlWrap">
+      <svg class="bowl-svg" viewBox="0 0 390 248">
+        <defs>
+          <radialGradient id="bowlInside" cx="50%" cy="34%" r="60%">
+            <stop offset="0%" stop-color="#FFFBF0"/>
+            <stop offset="56%" stop-color="#EDE0C6"/>
+            <stop offset="86%" stop-color="#D4BC96"/>
+            <stop offset="100%" stop-color="#BE9D70"/>
+          </radialGradient>
+          <linearGradient id="bowlOuter" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#BA9361"/>
+            <stop offset="22%" stop-color="#EBD7B5"/>
+            <stop offset="52%" stop-color="#FFF2D8"/>
+            <stop offset="82%" stop-color="#DFC092"/>
+            <stop offset="100%" stop-color="#A88253"/>
+          </linearGradient>
+        </defs>
+        <!-- Outer body -->
+        <path d="M28 110 C28 212 100 238 195 238 C290 238 362 212 362 110 Z" fill="url(#bowlOuter)" stroke="#2E211B" stroke-width="6"/>
+        <!-- Decorative band -->
+        <path d="M52 178 C98 220 292 220 338 178" fill="none" stroke="#3B2B22" stroke-width="4.5" opacity="0.72"/>
+        <path d="M40 162 C95 206 295 206 350 162" fill="none" stroke="#FFF9EE" stroke-width="5" opacity="0.55"/>
+        <!-- Rim white lip -->
+        <ellipse cx="195" cy="110" rx="167" ry="86" fill="#FFFCF5" stroke="#2E211B" stroke-width="6"/>
+        <!-- Inner hollow -->
+        <ellipse cx="195" cy="112" rx="150" ry="74" fill="url(#bowlInside)" stroke="#2E211B" stroke-width="3.5"/>
+      </svg>
+      <canvas id="paintCanvas"></canvas>
+    </div>
+
+    <div class="tip-text" id="tipText">Tap or hold a paint tube to squeeze 0.5 ml into the bowl</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* =========================================================
+     1. COLOR SCIENCE ENGINE (Kubelka-Munk + CIEDE2000)
+     ========================================================= */
+  const PIGMENTS = [
+    {
+      id: "red",
+      label: "Red",
+      tubeHex: "#E32934",
+      tubeDark: "#A91622",
+      face: "dark",
+      cheek: "#F87D83",
+      refl: [0.86, 0.05, 0.22],
+      strength: 0.60
+    },
+    {
+      id: "yellow",
+      label: "Yellow",
+      tubeHex: "#FFD91C",
+      tubeDark: "#D6A100",
+      face: "dark",
+      cheek: "#FF9F45",
+      refl: [0.96, 0.85, 0.05],
+      strength: 1.15
+    },
+    {
+      id: "blue",
+      label: "Blue",
+      tubeHex: "#1480DE",
+      tubeDark: "#0A519A",
+      face: "dark",
+      cheek: "#63BAFF",
+      refl: [0.12, 0.36, 0.84],
+      strength: 0.75
+    },
+    {
+      id: "white",
+      label: "White",
+      tubeHex: "#FAF7F0",
+      tubeDark: "#D5CEBE",
+      face: "dark",
+      cheek: "#F5C4C4",
+      refl: [0.97, 0.96, 0.94],
+      strength: 3.20
+    },
+    {
+      id: "black",
+      label: "Black",
+      tubeHex: "#2A212C",
+      tubeDark: "#120D14",
+      face: "light",
+      cheek: "#E6A2C4",
+      refl: [0.04, 0.04, 0.04],
+      strength: 1.65
+    }
+  ];
+
+  // Single-constant Kubelka-Munk K/S from reflectance R
+  function rToKS(r) {
+    const rc = Math.max(0.004, Math.min(0.996, r));
+    return ((1 - rc) * (1 - rc)) / (2 * rc);
+  }
+
+  function ksToR(ks) {
+    const k = Math.max(0.0001, ks);
+    return Math.max(0, Math.min(1, 1 + k - Math.sqrt(k * (k + 2))));
+  }
+
+  // Linear -> sRGB byte
+  function linearToSrgbByte(c) {
+    const v = Math.max(0, Math.min(1, c));
+    const s = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    return Math.round(Math.max(0, Math.min(1, s)) * 255);
+  }
+
+  function srgbByteToLinear(b) {
+    const v = b / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  const PIGMENT_KS = PIGMENTS.map(p => p.refl.map(rToKS));
+
+  function mixPigments(amountsObj) {
+    let totalWeight = 0;
+    const ks = [0, 0, 0];
+    PIGMENTS.forEach((p, i) => {
+      const ml = amountsObj[p.id] || 0;
+      if (ml <= 0) return;
+      const w = ml * p.strength;
+      totalWeight += w;
+      ks[0] += PIGMENT_KS[i][0] * w;
+      ks[1] += PIGMENT_KS[i][1] * w;
+      ks[2] += PIGMENT_KS[i][2] * w;
+    });
+    if (totalWeight <= 0) return [245, 236, 218];
+    return [
+      linearToSrgbByte(ksToR(ks[0] / totalWeight)),
+      linearToSrgbByte(ksToR(ks[1] / totalWeight)),
+      linearToSrgbByte(ksToR(ks[2] / totalWeight))
+    ];
+  }
+
+  function rgbStr(rgb) {
+    return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  }
+
+  function pigmentDisplayRgb(p) {
+    return [
+      linearToSrgbByte(p.refl[0]),
+      linearToSrgbByte(p.refl[1]),
+      linearToSrgbByte(p.refl[2])
+    ];
+  }
+
+  // sRGB -> CIE L*a*b* (D65)
+  function rgbToLab(rgb) {
+    const r = srgbByteToLinear(rgb[0]);
+    const g = srgbByteToLinear(rgb[1]);
+    const b = srgbByteToLinear(rgb[2]);
+
+    const x = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
+    const y = (0.2126729 * r + 0.7151522 * g + 0.0721750 * b) / 1.00000;
+    const z = (0.0193339 * r + 0.1191920 * g + 0.9503041 * b) / 1.08883;
+
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+    const fx = f(x), fy = f(y), fz = f(z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+
+  // CIEDE2000 perceptual color difference
+  function deltaE00(lab1, lab2) {
+    const [L1, a1, b1] = lab1;
+    const [L2, a2, b2] = lab2;
+    const rad = Math.PI / 180;
+    const deg = 180 / Math.PI;
+
+    const C1 = Math.hypot(a1, b1);
+    const C2 = Math.hypot(a2, b2);
+    const Cbar = (C1 + C2) / 2;
+    const Cbar7 = Math.pow(Cbar, 7);
+    const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + Math.pow(25, 7))));
+
+    const a1p = a1 * (1 + G);
+    const a2p = a2 * (1 + G);
+    const C1p = Math.hypot(a1p, b1);
+    const C2p = Math.hypot(a2p, b2);
+
+    const h1p = (C1p === 0) ? 0 : (Math.atan2(b1, a1p) * deg + 360) % 360;
+    const h2p = (C2p === 0) ? 0 : (Math.atan2(b2, a2p) * deg + 360) % 360;
+
+    const dLp = L2 - L1;
+    const dCp = C2p - C1p;
+
+    let dhp = 0;
+    if (C1p * C2p !== 0) {
+      if (Math.abs(h2p - h1p) <= 180) dhp = h2p - h1p;
+      else if (h2p - h1p > 180) dhp = h2p - h1p - 360;
+      else dhp = h2p - h1p + 360;
+    }
+    const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp * rad) / 2);
+
+    const Lbarp = (L1 + L2) / 2;
+    const Cbarp = (C1p + C2p) / 2;
+    let Hbarp = h1p + h2p;
+    if (C1p * C2p !== 0) {
+      if (Math.abs(h1p - h2p) <= 180) Hbarp = (h1p + h2p) / 2;
+      else if (h1p + h2p < 360) Hbarp = (h1p + h2p + 360) / 2;
+      else Hbarp = (h1p + h2p - 360) / 2;
+    }
+
+    const T = 1
+      - 0.17 * Math.cos((Hbarp - 30) * rad)
+      + 0.24 * Math.cos((2 * Hbarp) * rad)
+      + 0.32 * Math.cos((3 * Hbarp + 6) * rad)
+      - 0.20 * Math.cos((4 * Hbarp - 63) * rad);
+
+    const dTheta = 30 * Math.exp(-Math.pow((Hbarp - 275) / 25, 2));
+    const Cbarp7 = Math.pow(Cbarp, 7);
+    const Rc = 2 * Math.sqrt(Cbarp7 / (Cbarp7 + Math.pow(25, 7)));
+    const Sl = 1 + (0.015 * Math.pow(Lbarp - 50, 2)) / Math.sqrt(20 + Math.pow(Lbarp - 50, 2));
+    const Sc = 1 + 0.045 * Cbarp;
+    const Sh = 1 + 0.015 * Cbarp * T;
+    const Rt = -Math.sin(2 * dTheta * rad) * Rc;
+
+    const lTerm = dLp / Sl;
+    const cTerm = dCp / Sc;
+    const hTerm = dHp / Sh;
+    return Math.sqrt(lTerm * lTerm + cTerm * cTerm + hTerm * hTerm + Rt * cTerm * hTerm);
+  }
+
+  /* =========================================================
+     2. CURATED SHADE LIBRARY (100% Mathematically Reachable)
+     ========================================================= */
+  const SHADES = [
+    { name: "Blossom Pink",   recipe: { red: 1.0, white: 3.5 } },
+    { name: "Mint Sorbet",    recipe: { yellow: 2.0, blue: 1.0, white: 3.5 } },
+    { name: "Tangerine",      recipe: { red: 1.0, yellow: 3.0 } },
+    { name: "Lavender Mist",  recipe: { red: 2.0, blue: 2.0, white: 3.0 } },
+    { name: "Sage Green",     recipe: { yellow: 3.0, blue: 1.0, white: 3.0, black: 0.5 } },
+    { name: "Sky Blue",       recipe: { blue: 1.0, white: 2.5 } },
+    { name: "Peach Cream",    recipe: { red: 1.0, yellow: 3.0, white: 2.5 } },
+    { name: "Buttercup",      recipe: { yellow: 2.0, white: 1.5 } },
+    { name: "Coral Sunset",   recipe: { red: 2.0, yellow: 2.5, white: 1.5 } },
+    { name: "Seafoam Teal",   recipe: { yellow: 1.0, blue: 2.5, white: 1.5 } },
+    { name: "Royal Violet",   recipe: { red: 2.0, blue: 1.5 } },
+    { name: "Olive Leaf",     recipe: { red: 0.5, yellow: 4.0, blue: 1.5, white: 0.5, black: 0.5 } },
+    { name: "Bubblegum",      recipe: { red: 2.5, white: 2.5 } },
+    { name: "Dusty Slate",    recipe: { blue: 1.5, white: 2.5, black: 1.0 } },
+    { name: "Terracotta",     recipe: { red: 2.5, yellow: 3.5, white: 0.5, black: 0.5 } },
+    { name: "Forest Pine",    recipe: { yellow: 2.0, blue: 2.5, black: 0.5 } },
+    { name: "Cocoa Latte",    recipe: { red: 1.5, yellow: 2.5, blue: 0.5, white: 2.0, black: 0.5 } },
+    { name: "Storm Charcoal", recipe: { blue: 0.5, white: 2.0, black: 2.0 } }
+  ].map(s => ({ ...s, rgb: mixPigments(s.recipe) }));
+
+  /* =========================================================
+     3. GAME STATE & STORAGE
+     ========================================================= */
+  let currentIdx = 0;
+  let amounts = { red: 0, yellow: 0, blue: 0, white: 0, black: 0 };
+  let baseRgb = null;
+  let blobs = [];
+  let isDirty = false;
+  let isStirring = false;
+  let stirProgress = 0;
+  let stirStartRgb = null;
+  let stirTargetRgb = null;
+  let stirStartTime = 0;
+  let inResult = false;
+  let soundOn = true;
+
+  let activePour = null;
+  let audioCtx = null;
+
+  let bestScores = {};
+  try {
+    bestScores = JSON.parse(localStorage.getItem("colorMatchBestV1") || "{}");
+  } catch (_) { bestScores = {}; }
+
+  const $ = id => document.getElementById(id);
+  const el = {
+    roundBadge: $("roundBadge"),
+    clearBowlBtn: $("clearBowlBtn"),
+    soundBtn: $("soundBtn"),
+    soundIcon: $("soundIcon"),
+    targetCard: $("targetCard"),
+    targetSwatch: $("targetSwatch"),
+    targetName: $("targetName"),
+    bestPill: $("bestPill"),
+    resultCard: $("resultCard"),
+    resTargetSwatch: $("resTargetSwatch"),
+    resTargetName: $("resTargetName"),
+    resMixSwatch: $("resMixSwatch"),
+    scoreRing: $("scoreRing"),
+    meterFill: $("meterFill"),
+    verdictPill: $("verdictPill"),
+    hintToggleBtn: $("hintToggleBtn"),
+    recipeBox: $("recipeBox"),
+    resultActions: $("resultActions"),
+    retryBtn: $("retryBtn"),
+    nextBtn: $("nextBtn"),
+    stage: $("stage"),
+    streamLayer: $("streamLayer"),
+    actionBtn: $("actionBtn"),
+    actionIcon: $("actionIcon"),
+    actionLabel: $("actionLabel"),
+    rackArea: $("rackArea"),
+    tubesRow: $("tubesRow"),
+    bowlWrap: $("bowlWrap"),
+    paintCanvas: $("paintCanvas"),
+    tipText: $("tipText"),
+    confettiCanvas: $("confettiCanvas")
+  };
+
+  /* =========================================================
+     4. AUDIO & HAPTICS
+     ========================================================= */
+  function unlockAudio() {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (_) {}
+  }
+
+  function vibe(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (_) {}
+  }
+
+  function playSquish() {
+    if (!soundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(190 + Math.random() * 60, now);
+    osc.frequency.exponentialRampToValueAtTime(340 + Math.random() * 70, now + 0.055);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  }
+
+  function playStirSound() {
+    if (!soundOn || !audioCtx) return;
+    const dur = 1.45;
+    const bufSize = Math.floor(audioCtx.sampleRate * dur);
+    const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * 0.6;
+
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.Q.value = 2.4;
+    const now = audioCtx.currentTime;
+    filter.frequency.setValueAtTime(340, now);
+    for (let t = 0; t < dur; t += 0.24) {
+      filter.frequency.linearRampToValueAtTime(620, now + t + 0.12);
+      filter.frequency.linearRampToValueAtTime(300, now + Math.min(dur, t + 0.24));
+    }
+
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.12, now + 0.14);
+    gain.gain.setValueAtTime(0.1, now + dur - 0.22);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+    src.start(now);
+  }
+
+  function playChime(high) {
+    if (!soundOn || !audioCtx) return;
+    const notes = high ? [523.25, 659.25, 783.99, 1046.5] : [440, 554.37, 659.25];
+    const now = audioCtx.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.08);
+      gain.gain.setValueAtTime(0.001, now + i * 0.08);
+      gain.gain.linearRampToValueAtTime(0.13, now + i * 0.08 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.36);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.38);
+    });
+  }
+
+  /* =========================================================
+     5. BUILD THE 5 KAWAII PAINT TUBES
+     ========================================================= */
+  const BODY_NORMAL = "M14 20 L66 20 C65 44 61 68 58 88 L22 88 C19 68 15 44 14 20 Z";
+  const BODY_PINCH  = "M14 20 L66 20 C61 40 49 54 57 88 L23 88 C31 54 19 40 14 20 Z";
+  const GLOW_NORMAL = "M23 28 C22 46 24 64 27 78";
+  const GLOW_PINCH  = "M23 28 C27 44 33 54 27 78";
+
+  function buildTubes() {
+    el.tubesRow.innerHTML = "";
+    PIGMENTS.forEach((p, idx) => {
+      const eyeFill = p.face === "light" ? "#FFFFFF" : "#2E211B";
+      const slot = document.createElement("div");
+      slot.className = "tube-slot";
+      slot.dataset.idx = idx;
+      slot.innerHTML = `
+        <div class="tube-svg-wrap">
+          <svg class="tube-svg" viewBox="0 0 80 116">
+            <defs>
+              <linearGradient id="tg_${p.id}" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="${p.tubeHex}"/>
+                <stop offset="70%" stop-color="${p.tubeHex}"/>
+                <stop offset="100%" stop-color="${p.tubeDark}"/>
+              </linearGradient>
+            </defs>
+            <!-- Top crimp -->
+            <rect x="9" y="6" width="62" height="15" rx="4" fill="#FCF4E4" stroke="#2E211B" stroke-width="4"/>
+            <line x1="15" y1="13" x2="65" y2="13" stroke="#D8CBB0" stroke-width="2"/>
+            <!-- Paint body -->
+            <path class="tube-body" d="${BODY_NORMAL}" fill="url(#tg_${p.id})" stroke="#2E211B" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Specular gloss highlight -->
+            <path class="tube-glow" d="${GLOW_NORMAL}" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- Cute face -->
+            <g class="tube-face">
+              <circle cx="32" cy="52" r="2.7" fill="${eyeFill}"/>
+              <circle cx="48" cy="52" r="2.7" fill="${eyeFill}"/>
+              <ellipse cx="26.5" cy="56.5" rx="3.8" ry="2.2" fill="${p.cheek}" opacity="0.72"/>
+              <ellipse cx="53.5" cy="56.5" rx="3.8" ry="2.2" fill="${p.cheek}" opacity="0.72"/>
+              <path class="tube-mouth" d="M36 56 Q40 60 44 56" fill="none" stroke="${eyeFill}" stroke-width="2.4" stroke-linecap="round"/>
+            </g>
+            <!-- Collar & nozzle -->
+            <rect x="24" y="88" width="32" height="9" rx="2.5" fill="#EDE1C9" stroke="#2E211B" stroke-width="3.6"/>
+            <rect class="tube-nozzle" x="29" y="97" width="22" height="14" rx="3.5" fill="#3B2E28" stroke="#2E211B" stroke-width="3.2"/>
+          </svg>
+        </div>
+        <div class="ml-pill" id="ml_${p.id}">0.0 ml</div>
+      `;
+
+      slot.addEventListener("pointerdown", e => startPour(idx, e));
+      slot.addEventListener("pointerup", e => stopPour(e.pointerId));
+      slot.addEventListener("pointercancel", e => stopPour(e.pointerId));
+      slot.addEventListener("pointerleave", e => stopPour(e.pointerId));
+      slot.addEventListener("contextmenu", e => e.preventDefault());
+      el.tubesRow.appendChild(slot);
+    });
+  }
+
+  function setTubeVisualPinch(idx, on) {
+    const slot = el.tubesRow.children[idx];
+    if (!slot) return;
+    slot.classList.toggle("squeezing", on);
+    slot.querySelector(".tube-body").setAttribute("d", on ? BODY_PINCH : BODY_NORMAL);
+    slot.querySelector(".tube-glow").setAttribute("d", on ? GLOW_PINCH : GLOW_NORMAL);
+    const mouth = slot.querySelector(".tube-mouth");
+    mouth.setAttribute("d", on ? "M37.5 57 Q40 61.5 42.5 57" : "M36 56 Q40 60 44 56");
+  }
+
+  /* =========================================================
+     6. POURING & STREAM MECHANICS
+     ========================================================= */
+  function totalMl() {
+    return Object.values(amounts).reduce((a, b) => a + b, 0);
+  }
+
+  function updateMlLabels() {
+    PIGMENTS.forEach(p => {
+      const node = $("ml_" + p.id);
+      if (node) node.textContent = `${amounts[p.id].toFixed(1)} ml`;
+    });
+  }
+
+  function spawnFloatPlus(idx) {
+    const slot = el.tubesRow.children[idx];
+    if (!slot) return;
+    const tag = document.createElement("div");
+    tag.className = "float-plus";
+    tag.textContent = "+0.5 ml";
+    slot.appendChild(tag);
+    setTimeout(() => tag.remove(), 660);
+  }
+
+  function getNozzleAndHitPoint(idx) {
+    const stageRect = el.stage.getBoundingClientRect();
+    const slot = el.tubesRow.children[idx];
+    const nozzle = slot.querySelector(".tube-nozzle").getBoundingClientRect();
+    const bowlRect = el.bowlWrap.getBoundingClientRect();
+
+    const startX = nozzle.left + nozzle.width / 2 - stageRect.left;
+    const startY = nozzle.bottom - 2 - stageRect.top;
+
+    const spreadX = [-0.52, -0.26, 0.0, 0.26, 0.52][idx];
+    const hitX = bowlRect.left + bowlRect.width * (0.5 + spreadX * 0.52) - stageRect.left;
+    const hitY = bowlRect.top + bowlRect.height * 0.49 - stageRect.top;
+
+    return {
+      w: stageRect.width,
+      h: stageRect.height,
+      startX, startY, hitX, hitY,
+      normX: spreadX * 0.85,
+      normY: idx === 2 ? -0.05 : 0.08
+    };
+  }
+
+  function drawStream(idx, colorRgb) {
+    const pts = getNozzleAndHitPoint(idx);
+    el.streamLayer.setAttribute("viewBox", `0 0 ${pts.w} ${pts.h}`);
+    const ctrlX = (pts.startX + pts.hitX) / 2;
+    const ctrlY = (pts.startY + pts.hitY) * 0.48;
+    const strokeCol = rgbStr(colorRgb);
+    el.streamLayer.innerHTML = `
+      <path d="M ${pts.startX} ${pts.startY} Q ${ctrlX} ${ctrlY} ${pts.hitX} ${pts.hitY}"
+            fill="none" stroke="rgba(46,33,27,0.28)" stroke-width="8" stroke-linecap="round"/>
+      <path d="M ${pts.startX} ${pts.startY} Q ${ctrlX} ${ctrlY} ${pts.hitX} ${pts.hitY}"
+            fill="none" stroke="${strokeCol}" stroke-width="5.5" stroke-linecap="round"/>
+      <ellipse cx="${pts.hitX}" cy="${pts.hitY}" rx="6" ry="3.5" fill="${strokeCol}"/>
+    `;
+  }
+
+  function clearStream() {
+    el.streamLayer.innerHTML = "";
+  }
+
+  function dispenseOnce(idx) {
+    if (isStirring || inResult) return;
+    const p = PIGMENTS[idx];
+    amounts[p.id] = Math.round((amounts[p.id] + 0.5) * 10) / 10;
+    isDirty = true;
+
+    const pts = getNozzleAndHitPoint(idx);
+    const dispRgb = pigmentDisplayRgb(p);
+
+    const bx = Math.max(-0.68, Math.min(0.68, pts.normX + (Math.random() - 0.5) * 0.14));
+    const by = Math.max(-0.48, Math.min(0.48, pts.normY + (Math.random() - 0.5) * 0.18));
+
+    blobs.push({
+      x: bx,
+      y: by,
+      r: 0.24 + Math.random() * 0.12,
+      rgb: dispRgb,
+      id: p.id
+    });
+
+    if (blobs.length > 85) {
+      baseRgb = mixPigments(amounts);
+      blobs.splice(0, 25);
+    }
+
+    updateMlLabels();
+    spawnFloatPlus(idx);
+    updateActionBtn();
+    playSquish();
+    vibe(12);
+    el.tipText.textContent = "Tap Stir when you're ready to blend the pigments";
+  }
+
+  function startPour(idx, e) {
+    if (isStirring || inResult) return;
+    e.preventDefault();
+    unlockAudio();
+    if (activePour) stopPour(activePour.pointerId);
+
+    const p = PIGMENTS[idx];
+    setTubeVisualPinch(idx, true);
+    drawStream(idx, pigmentDisplayRgb(p));
+    dispenseOnce(idx);
+
+    const holdTimer = setTimeout(() => {
+      if (!activePour || activePour.idx !== idx) return;
+      activePour.repeatTimer = setInterval(() => {
+        if (!activePour || isStirring || inResult) return;
+        drawStream(idx, pigmentDisplayRgb(p));
+        dispenseOnce(idx);
+      }, 135);
+    }, 280);
+
+    activePour = {
+      idx,
+      pointerId: e.pointerId,
+      holdTimer,
+      repeatTimer: null
+    };
+  }
+
+  function stopPour(pointerId) {
+    if (!activePour || activePour.pointerId !== pointerId) return;
+    clearTimeout(activePour.holdTimer);
+    clearInterval(activePour.repeatTimer);
+    setTubeVisualPinch(activePour.idx, false);
+    clearStream();
+    activePour = null;
+  }
+
+  /* =========================================================
+     7. ACTION BUTTON (STIR / SUBMIT)
+     ========================================================= */
+  function updateActionBtn() {
+    const ml = totalMl();
+    if (inResult || ml === 0) {
+      el.actionBtn.className = "action-btn disabled" + (inResult ? " hidden" : "");
+      el.actionLabel.textContent = "Stir";
+      el.actionIcon.innerHTML = `<circle cx="9" cy="15" r="4"/><path d="M12 12L20 4"/>`;
+      return;
+    }
+    if (isDirty) {
+      el.actionBtn.className = "action-btn stir";
+      el.actionLabel.textContent = "Stir";
+      el.actionBtn.setAttribute("aria-label", "Stir paint");
+      el.actionIcon.innerHTML = `<circle cx="9" cy="15" r="4"/><path d="M12 12L20 4"/>`;
+    } else {
+      el.actionBtn.className = "action-btn submit";
+      el.actionLabel.textContent = "Submit";
+      el.actionBtn.setAttribute("aria-label", "Submit match");
+      el.actionIcon.innerHTML = `<path d="M4 12.5l5.5 5.5L20 6.5"/>`;
+    }
+  }
+
+  el.actionBtn.addEventListener("click", () => {
+    unlockAudio();
+    if (isStirring || inResult || totalMl() === 0) return;
+    if (isDirty) beginStir();
+    else submitMix();
+  });
+
+  function beginStir() {
+    isStirring = true;
+    stirStartTime = performance.now();
+    stirProgress = 0;
+    stirStartRgb = baseRgb ? [...baseRgb] : (blobs[0]?.rgb || [245, 236, 218]);
+    stirTargetRgb = mixPigments(amounts);
+    el.actionBtn.className = "action-btn disabled";
+    el.tipText.textContent = "Blending pigments...";
+    playStirSound();
+    vibe([14, 70, 14, 70, 14]);
+  }
+
+  function formatRecipe(recipe) {
+    return PIGMENTS
+      .filter(p => recipe[p.id])
+      .map(p => `${recipe[p.id].toFixed(1)} ml ${p.label}`)
+      .join(" · ");
+  }
+
+  function submitMix() {
+    inResult = true;
+    const shade = SHADES[currentIdx];
+    const mixRgb = mixPigments(amounts);
+    const dE = deltaE00(rgbToLab(shade.rgb), rgbToLab(mixRgb));
+    const score = dE < 0.05 ? 100 : Math.round(Math.max(0, Math.min(100, 100 * Math.exp(-dE / 48))));
+
+    const prevBest = bestScores[shade.name] || 0;
+    if (score > prevBest) {
+      bestScores[shade.name] = score;
+      try { localStorage.setItem("colorMatchBestV1", JSON.stringify(bestScores)); } catch (_) {}
+    }
+
+    el.resTargetSwatch.style.background = rgbStr(shade.rgb);
+    el.resTargetName.textContent = shade.name;
+    el.resMixSwatch.style.background = rgbStr(mixRgb);
+    el.recipeBox.textContent = `Target ratio: ${formatRecipe(shade.recipe)}`;
+    el.recipeBox.classList.add("hidden");
+    el.hintToggleBtn.textContent = "Show recipe ratio";
+
+    let verdict = "Keep Mixing";
+    let vCol = "#8E3A32", vBg = "#FFF3F1", barCol = "linear-gradient(90deg, #E26455, #F09965)";
+    if (score >= 95) {
+      verdict = "Flawless Match!";
+      vCol = "#1C6B42"; vBg = "#EFFCF4"; barCol = "linear-gradient(90deg, #3BB674, #70DB8E)";
+    } else if (score >= 88) {
+      verdict = "Amazing!";
+      vCol = "#266D49"; vBg = "#F2FBF5"; barCol = "linear-gradient(90deg, #54C482, #93E088)";
+    } else if (score >= 76) {
+      verdict = "So Close";
+      vCol = "#2B6D4E"; vBg = "#F4FBF6"; barCol = "linear-gradient(90deg, #E8A138, #FFD36B)";
+    } else if (score >= 56) {
+      verdict = "Getting There";
+      vCol = "#8D5B1C"; vBg = "#FFF8EC"; barCol = "linear-gradient(90deg, #E68F3C, #F6BC54)";
+    }
+
+    el.verdictPill.textContent = verdict;
+    el.verdictPill.style.color = vCol;
+    el.verdictPill.style.borderColor = vCol;
+    el.verdictPill.style.background = vBg;
+
+    el.meterFill.style.background = barCol;
+    el.meterFill.style.width = "0%";
+
+    el.targetCard.classList.add("hidden");
+    el.resultCard.classList.remove("hidden");
+    el.resultActions.classList.remove("hidden");
+    el.rackArea.classList.add("hidden-rack");
+    el.actionBtn.classList.add("hidden");
+    el.clearBowlBtn.style.opacity = "0.35";
+    el.tipText.textContent = `ΔE00 distance: ${dE.toFixed(1)} · Best: ${bestScores[shade.name]}`;
+
+    requestAnimationFrame(() => {
+      el.meterFill.style.width = `${score}%`;
+    });
+    const t0 = performance.now();
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / 520);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.scoreRing.textContent = Math.round(score * eased);
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+
+    playChime(score >= 92);
+    vibe(score >= 95 ? [25, 40, 25, 40, 45] : 22);
+    if (score >= 95) fireConfetti();
+  }
+
+  /* =========================================================
+     8. BOWL PAINT RENDERING (60/120Hz High-DPI Canvas)
+     ========================================================= */
+  const ctx = el.paintCanvas.getContext("2d");
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const rect = el.bowlWrap.getBoundingClientRect();
+    el.paintCanvas.width = Math.round(rect.width * dpr);
+    el.paintCanvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function lerpRgb(c1, c2, t) {
+    return [
+      Math.round(c1[0] + (c2[0] - c1[0]) * t),
+      Math.round(c1[1] + (c2[1] - c1[1]) * t),
+      Math.round(c1[2] + (c2[2] - c1[2]) * t)
+    ];
+  }
+
+  function drawBowlPaint(now) {
+    const rect = el.bowlWrap.getBoundingClientRect();
+    const W = rect.width;
+    const H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const ml = totalMl();
+    if (ml <= 0 && !isStirring) {
+      requestAnimationFrame(drawBowlPaint);
+      return;
+    }
+
+    const sx = W / 390;
+    const sy = H / 248;
+
+    const fillFrac = Math.min(1, ml / 32);
+    const cx = 195 * sx;
+    const cy = (130 - fillFrac * 11) * sy;
+    const rx = (116 + fillFrac * 24) * sx;
+    const ry = (46 + fillFrac * 17) * sy;
+
+    let angle = 0;
+    if (isStirring) {
+      stirProgress = Math.min(1, (now - stirStartTime) / 1450);
+      angle = stirProgress * Math.PI * 6.5;
+      if (stirProgress >= 1) {
+        isStirring = false;
+        isDirty = false;
+        baseRgb = [...stirTargetRgb];
+        blobs = [];
+        updateActionBtn();
+        el.tipText.textContent = "Tap Submit to score — or squeeze more tubes to tweak!";
+      }
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.clip();
+
+    let surfaceColor = baseRgb || [244, 234, 214];
+    if (isStirring) {
+      const ease = 1 - Math.pow(1 - stirProgress, 2.2);
+      surfaceColor = lerpRgb(stirStartRgb, stirTargetRgb, ease);
+    }
+    ctx.fillStyle = rgbStr(surfaceColor);
+    ctx.fillRect(0, 0, W, H);
+
+    if (blobs.length > 0) {
+      const fade = isStirring ? Math.max(0, 1 - stirProgress * 1.18) : 1;
+      const swirlTwist = isStirring ? stirProgress * 3.8 : 0;
+
+      blobs.forEach((b, i) => {
+        const bxBase = b.x * rx * 0.88;
+        const byBase = b.y * ry * 0.85;
+        let px = cx + bxBase;
+        let py = cy + byBase;
+
+        if (isStirring) {
+          const dist = Math.hypot(b.x, b.y);
+          const rot = swirlTwist * (1.2 - dist * 0.4) + angle * 0.25;
+          const nx = b.x * Math.cos(rot) - b.y * Math.sin(rot);
+          const ny = b.x * Math.sin(rot) + b.y * Math.cos(rot);
+          px = cx + nx * rx * (0.85 * (1 - stirProgress * 0.35));
+          py = cy + ny * ry * (0.85 * (1 - stirProgress * 0.35));
+        }
+
+        const brx = b.r * rx * (0.95 + (i % 3) * 0.08);
+        const bry = b.r * ry * 1.45;
+        const grad = ctx.createRadialGradient(px, py, brx * 0.22, px, py, brx);
+        const alpha = Math.min(1, fade);
+        grad.addColorStop(0, `rgba(${b.rgb[0]},${b.rgb[1]},${b.rgb[2]},${alpha})`);
+        grad.addColorStop(0.76, `rgba(${b.rgb[0]},${b.rgb[1]},${b.rgb[2]},${alpha * 0.88})`);
+        grad.addColorStop(1, `rgba(${b.rgb[0]},${b.rgb[1]},${b.rgb[2]},0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(px, py, brx, bry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Concentric creamy swirl ribbons while stirring
+    if (isStirring) {
+      const ribbonAlpha = Math.sin(stirProgress * Math.PI) * 0.42;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${ribbonAlpha})`;
+      ctx.lineWidth = Math.max(3, 7 * sx);
+      ctx.lineCap = "round";
+      for (let r = 0; r < 3; r++) {
+        ctx.beginPath();
+        const radX = rx * (0.28 + r * 0.22);
+        const radY = ry * (0.28 + r * 0.22);
+        const startA = angle + r * 2.1;
+        ctx.ellipse(cx, cy, radX, radY, 0, startA, startA + Math.PI * 1.25);
+        ctx.stroke();
+      }
+      if (blobs.length > 0) {
+        const lastCol = blobs[blobs.length - 1].rgb;
+        ctx.strokeStyle = `rgba(${lastCol[0]},${lastCol[1]},${lastCol[2]},${ribbonAlpha * 0.9})`;
+        ctx.lineWidth = Math.max(2.5, 6 * sx);
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.56, ry * 0.56, 0, -angle * 1.2, -angle * 1.2 + Math.PI * 1.4);
+        ctx.stroke();
+      }
+    }
+
+    // Glossy surface lighting & specular arc
+    const shadeGrad = ctx.createRadialGradient(cx, cy - ry * 0.25, rx * 0.1, cx, cy, rx * 1.08);
+    shadeGrad.addColorStop(0, "rgba(255,255,255,0.18)");
+    shadeGrad.addColorStop(0.65, "rgba(255,255,255,0)");
+    shadeGrad.addColorStop(1, "rgba(0,0,0,0.16)");
+    ctx.fillStyle = shadeGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.lineWidth = Math.max(2.5, 4.5 * sx);
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx * 0.84, ry * 0.8, 0, Math.PI * 1.08, Math.PI * 1.44);
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Animated Golden Stirring Spoon
+    if (isStirring) {
+      const lift = stirProgress < 0.12
+        ? (1 - stirProgress / 0.12) * -65
+        : (stirProgress > 0.88 ? ((stirProgress - 0.88) / 0.12) * -65 : 0);
+
+      const spoonX = cx + Math.cos(angle) * rx * 0.44;
+      const spoonY = cy + Math.sin(angle) * ry * 0.40 + lift;
+      const topX = spoonX - 24 * sx;
+      const topY = spoonY - 122 * sy;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(46, 33, 27, 0.16)";
+      ctx.beginPath();
+      ctx.ellipse(spoonX + 2, spoonY + 4, 15 * sx, 8 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const headGrad = ctx.createLinearGradient(spoonX - 14 * sx, spoonY, spoonX + 14 * sx, spoonY);
+      headGrad.addColorStop(0, "#E0A44B");
+      headGrad.addColorStop(0.5, "#FFE197");
+      headGrad.addColorStop(1, "#BA7E2C");
+      ctx.fillStyle = headGrad;
+      ctx.strokeStyle = "#2E211B";
+      ctx.lineWidth = 2.6 * sx;
+      ctx.beginPath();
+      ctx.ellipse(spoonX, spoonY, 13.5 * sx, 16 * sy, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = "#2E211B";
+      ctx.lineWidth = 10.5 * sx;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(spoonX - 2 * sx, spoonY - 8 * sy);
+      ctx.lineTo(topX, topY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#F0BA5E";
+      ctx.lineWidth = 5.5 * sx;
+      ctx.beginPath();
+      ctx.moveTo(spoonX - 2 * sx, spoonY - 8 * sy);
+      ctx.lineTo(topX, topY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    requestAnimationFrame(drawBowlPaint);
+  }
+
+  /* =========================================================
+     9. CONFETTI FOR 95+ MATCHES
+     ========================================================= */
+  const cCtx = el.confettiCanvas.getContext("2d");
+  let particles = [];
+  let confettiRunning = false;
+
+  function fireConfetti() {
+    el.confettiCanvas.width = window.innerWidth;
+    el.confettiCanvas.height = window.innerHeight;
+    const cols = ["#FFD91C", "#FF6B9C", "#56D893", "#4AA8FF", "#FFFFFF", "#FF9A4D"];
+    for (let i = 0; i < 95; i++) {
+      particles.push({
+        x: window.innerWidth / 2 + (Math.random() - 0.5) * 90,
+        y: window.innerHeight * 0.34,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -Math.random() * 10 - 3,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        col: cols[i % cols.length],
+        life: 1
+      });
+    }
+    if (!confettiRunning) {
+      confettiRunning = true;
+      requestAnimationFrame(stepConfetti);
+    }
+  }
+
+  function stepConfetti() {
+    cCtx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
+    particles.forEach(p => {
+      p.vy += 0.26;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      p.life -= 0.0085;
+      cCtx.save();
+      cCtx.globalAlpha = Math.max(0, p.life);
+      cCtx.translate(p.x, p.y);
+      cCtx.rotate(p.rot);
+      cCtx.fillStyle = p.col;
+      cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      cCtx.restore();
+    });
+    particles = particles.filter(p => p.life > 0 && p.y < window.innerHeight + 30);
+    if (particles.length > 0) requestAnimationFrame(stepConfetti);
+    else confettiRunning = false;
+  }
+
+  /* =========================================================
+     10. ROUND MANAGEMENT & CONTROLS
+     ========================================================= */
+  function resetBowl() {
+    amounts = { red: 0, yellow: 0, blue: 0, white: 0, black: 0 };
+    baseRgb = null;
+    blobs = [];
+    isDirty = false;
+    isStirring = false;
+    clearStream();
+    updateMlLabels();
+    updateActionBtn();
+  }
+
+  function loadRound(idx) {
+    currentIdx = ((idx % SHADES.length) + SHADES.length) % SHADES.length;
+    inResult = false;
+    resetBowl();
+
+    const shade = SHADES[currentIdx];
+    el.roundBadge.textContent = `${currentIdx + 1} / ${SHADES.length}`;
+    el.targetSwatch.style.background = rgbStr(shade.rgb);
+    el.targetName.textContent = shade.name;
+
+    const best = bestScores[shade.name];
+    if (best) {
+      el.bestPill.textContent = `Best: ${best}`;
+      el.bestPill.classList.remove("hidden");
+    } else {
+      el.bestPill.classList.add("hidden");
+    }
+
+    el.targetCard.classList.remove("hidden");
+    el.resultCard.classList.add("hidden");
+    el.resultActions.classList.add("hidden");
+    el.rackArea.classList.remove("hidden-rack");
+    el.actionBtn.classList.remove("hidden");
+    el.clearBowlBtn.style.opacity = "1";
+    el.tipText.textContent = "Tap or hold a paint tube to squeeze 0.5 ml into the bowl";
+  }
+
+  el.retryBtn.addEventListener("click", () => {
+    unlockAudio();
+    vibe(15);
+    loadRound(currentIdx);
+  });
+
+  el.nextBtn.addEventListener("click", () => {
+    unlockAudio();
+    vibe(15);
+    loadRound(currentIdx + 1);
+  });
+
+  el.clearBowlBtn.addEventListener("click", () => {
+    if (inResult || isStirring || totalMl() === 0) return;
+    unlockAudio();
+    vibe(15);
+    resetBowl();
+    el.tipText.textContent = "Bowl cleared — try a fresh blend!";
+  });
+
+  el.soundBtn.addEventListener("click", () => {
+    soundOn = !soundOn;
+    el.soundIcon.innerHTML = soundOn
+      ? `<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/>`
+      : `<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`;
+  });
+
+  el.hintToggleBtn.addEventListener("click", () => {
+    const isHidden = el.recipeBox.classList.toggle("hidden");
+    el.hintToggleBtn.textContent = isHidden ? "Show recipe ratio" : "Hide recipe ratio";
+  });
+
+  window.addEventListener("resize", resizeCanvas);
+
+  // Boot
+  buildTubes();
+  resizeCanvas();
+  loadRound(0);
+  requestAnimationFrame(drawBowlPaint);
+})();
+</script>
+</body>
+</html>
