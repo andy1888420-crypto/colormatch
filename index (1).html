@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ColorMatch — 100-Level Challenge</title>
+<style>
+  :root {
+    --bg: #121216;
+    --card: #1d1d24;
+    --card-2: #272730;
+    --text: #f3f3f7;
+    --muted: #9e9eb0;
+    --accent: #7c5cff;
+    --good: #2dd4bf;
+    --warn: #f59e0b;
+    --bad: #f43f5e;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .hidden { display: none !important; }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 14px 16px;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .badge {
+    background: var(--card);
+    border: 1px solid #30303c;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .badge.score { color: var(--good); }
+  .top-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--card);
+    border: 1px solid #30303c;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid #2b2b36;
+    border-radius: 18px;
+    padding: 12px 14px;
+  }
+  .target-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .swatch {
+    width: 76px;
+    height: 76px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.16);
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+  }
+  .target-meta { flex: 1; min-width: 0; }
+  .target-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .target-name {
+    font-size: 18px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .best-pill {
+    display: inline-block;
+    margin-top: 6px;
+    background: rgba(45, 212, 191, 0.14);
+    color: var(--good);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .recipe-box {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--card-2);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 180px;
+    background: radial-gradient(circle at 50% 45%, #23232c 0%, #15151a 75%);
+    border: 1px solid #2b2b36;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #bowlCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .ml-tag {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .clear-btn {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .rack-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rack-area.hidden-rack { display: none; }
+  .tubes-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .tube {
+    background: var(--card);
+    border: 1px solid #30303c;
+    border-radius: 14px;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.08s ease;
+  }
+  .tube:active { transform: scale(0.93); }
+  .tube.locked {
+    opacity: 0.35;
+    pointer-events: none;
+    filter: grayscale(0.7);
+  }
+  .tube-dot {
+    width: 28px;
+    height: 36px;
+    border-radius: 8px 8px 12px 12px;
+    border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: inset 0 -6px 10px rgba(0,0,0,0.25);
+  }
+  .tube-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .tube-amt {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+  }
+  .primary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .result-card {
+    text-align: center;
+  }
+  .result-compare {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+  .cmp-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .cmp-swatch {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.18);
+  }
+  .result-score {
+    font-size: 32px;
+    font-weight: 900;
+    margin: 2px 0;
+  }
+  .result-verdict {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .result-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .secondary-btn {
+    border: 1px solid #383846;
+    background: var(--card-2);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div class="badge" id="roundBadge">1 / 100</div>
+      <div class="badge score" id="scoreBadge">High: 0%</div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="hintToggleBtn" type="button">Hint</button>
+    </div>
+  </header>
+
+  <section class="card" id="targetCard">
+    <div class="target-row">
+      <div class="swatch" id="targetSwatch"></div>
+      <div class="target-meta">
+        <div class="target-label">Target Shade</div>
+        <div class="target-name" id="targetName">Warm Coral</div>
+        <div class="best-pill hidden" id="bestPill">Level Best: 0%</div>
+      </div>
+    </div>
+    <div class="recipe-box hidden" id="recipeBox"></div>
+  </section>
+
+  <section class="card result-card hidden" id="resultCard">
+    <div class="result-compare">
+      <div class="cmp-box">
+        <div class="cmp-swatch" id="resTargetSwatch"></div>
+        <span>Target</span>
+      </div>
+      <div class="cmp-box">
+        <div class="cmp-swatch" id="resMixSwatch"></div>
+        <span>Your Mix</span>
+      </div>
+    </div>
+    <div class="result-score" id="resultScore">0%</div>
+    <div class="result-verdict" id="resultVerdict">Keep stirring!</div>
+  </section>
+
+  <section class="stage">
+    <canvas id="bowlCanvas"></canvas>
+    <button class="clear-btn" id="clearBowlBtn" type="button">Clear</button>
+    <div class="ml-tag" id="mlTag">0 ml</div>
+  </section>
+
+  <section class="rack-area" id="rackArea">
+    <div class="tubes-row" id="tubesRow"></div>
+    <button class="primary-btn" id="actionBtn" type="button" disabled>Add Paint to Mix</button>
+  </section>
+
+  <section class="result-actions hidden" id="resultActions">
+    <button class="secondary-btn" id="retryBtn" type="button">Retry</button>
+    <button class="primary-btn" id="nextBtn" type="button">Next Level</button>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TUBES = [
+    { id: "red",   label: "Red",   rgb: [230, 46, 46],   hex: "#e62e2e" },
+    { id: "green", label: "Green", rgb: [38, 196, 86],   hex: "#26c456" },
+    { id: "blue",  label: "Blue",  rgb: [44, 108, 240],  hex: "#2c6cf0" },
+    { id: "white", label: "White", rgb: [248, 248, 250], hex: "#f8f8fa" },
+    { id: "black", label: "Black", rgb: [22, 22, 26],    hex: "#16161a" }
+  ];
+
+  const ADJ = [
+    "Soft","Warm","Deep","Cool","Bright","Muted","Velvet","Dusty","Vivid","Pale",
+    "Smoky","Rich","Pastel","Crisp","Golden","Icy","Misty","Royal","Satin","Urban"
+  ];
+  const NOUN = [
+    "Coral","Sage","Cobalt","Amber","Plum","Mint","Slate","Teal","Berry","Olive",
+    "Rose","Sky","Ember","Jade","Indigo","Clay","Frost","Pine","Blush","Graphite"
+  ];
+
+  function mixRgb(amt) {
+    const total = amt.red + amt.green + amt.blue + amt.white + amt.black;
+    if (total <= 0) return [36, 36, 44];
+    let r = 0, g = 0, b = 0;
+    for (const t of TUBES) {
+      const w = (amt[t.id] || 0) / total;
+      r += t.rgb[0] * w;
+      g += t.rgb[1] * w;
+      b += t.rgb[2] * w;
+    }
+    return [Math.round(r), Math.round(g), Math.round(b)];
+  }
+
+  function buildShades() {
+    const list = [];
+    for (let i = 0; i < 100; i++) {
+      const level = i + 1;
+      let unlock;
+      if (level <= 10) unlock = ["red", "white"];
+      else if (level <= 25) unlock = ["red", "blue", "white"];
+      else if (level <= 45) unlock = ["red", "green", "blue", "white"];
+      else unlock = ["red", "green", "blue", "white", "black"];
+
+      // Deterministic pseudo-random per level
+      const seed = (level * 9301 + 49297) % 233280;
+      const recipe = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+      const parts = 2 + (level % 3) + (unlock.length >= 4 ? 1 : 0);
+      for (let p = 0; p < parts; p++) {
+        const pick = unlock[(seed + p * 37 + level * 11) % unlock.length];
+        recipe[pick] += 1;
+      }
+      // Guarantee at least 2 distinct tubes when available
+      if (Object.values(recipe).filter(v => v > 0).length < 2 && unlock.length >= 2) {
+        recipe[unlock[0]] += 1;
+        recipe[unlock[1]] += 1;
+      }
+      const rgb = mixRgb(recipe);
+      const name = `${ADJ[i % ADJ.length]} ${NOUN[(i * 7 + Math.floor(i / 5)) % NOUN.length]}`;
+      list.push({ level, name, unlock, recipe, rgb });
+    }
+    return list;
+  }
+
+  const SHADES = buildShades();
+  const STORE_KEY = "cm_best_scores_v1";
+  let bestScores = {};
+  try {
+    bestScores = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {};
+  } catch (_) {
+    bestScores = {};
+  }
+
+  function saveScores() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(bestScores)); } catch (_) {}
+  }
+
+  function overallHigh() {
+    const vals = Object.values(bestScores);
+    return vals.length ? Math.max(...vals) : 0;
+  }
+
+  const el = {
+    roundBadge: document.getElementById("roundBadge"),
+    scoreBadge: document.getElementById("scoreBadge"),
+    hintToggleBtn: document.getElementById("hintToggleBtn"),
+    targetCard: document.getElementById("targetCard"),
+    targetSwatch: document.getElementById("targetSwatch"),
+    targetName: document.getElementById("targetName"),
+    bestPill: document.getElementById("bestPill"),
+    recipeBox: document.getElementById("recipeBox"),
+    resultCard: document.getElementById("resultCard"),
+    resTargetSwatch: document.getElementById("resTargetSwatch"),
+    resMixSwatch: document.getElementById("resMixSwatch"),
+    resultScore: document.getElementById("resultScore"),
+    resultVerdict: document.getElementById("resultVerdict"),
+    canvas: document.getElementById("bowlCanvas"),
+    clearBowlBtn: document.getElementById("clearBowlBtn"),
+    mlTag: document.getElementById("mlTag"),
+    rackArea: document.getElementById("rackArea"),
+    tubesRow: document.getElementById("tubesRow"),
+    actionBtn: document.getElementById("actionBtn"),
+    resultActions: document.getElementById("resultActions"),
+    retryBtn: document.getElementById("retryBtn"),
+    nextBtn: document.getElementById("nextBtn")
+  };
+
+  const ctx = el.canvas.getContext("2d");
+  let currentIdx = 0;
+  let amounts = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+  let baseRgb = [36, 36, 44];
+  let inResult = false;
+  let isDirty = false;
+  let isStirring = false;
+  let stirAngle = 0;
+  let stirProgress = 0;
+
+  function rgbStr(c) { return `rgb(${c[0]}, ${c[1]}, ${c[2]})`; }
+
+  function totalMl() {
+    return (amounts.red + amounts.green + amounts.blue + amounts.white + amounts.black) * 10;
+  }
+
+  function updateMl() {
+    el.mlTag.textContent = `${totalMl()} ml`;
+    for (const child of el.tubesRow.children) {
+      const id = child.dataset.id;
+      const amtEl = child.querySelector(".tube-amt");
+      if (amtEl) amtEl.textContent = `${(amounts[id] || 0) * 10}ml`;
+    }
+  }
+
+  function updateBtn() {
+    const hasPaint = totalMl() > 0;
+    if (isStirring) {
+      el.actionBtn.textContent = "Stirring...";
+      el.actionBtn.disabled = true;
+    } else if (!hasPaint) {
+      el.actionBtn.textContent = "Add Paint to Mix";
+      el.actionBtn.disabled = true;
+    } else if (isDirty) {
+      el.actionBtn.textContent = "Stir Paint";
+      el.actionBtn.disabled = false;
+    } else {
+      el.actionBtn.textContent = "Submit Mix";
+      el.actionBtn.disabled = false;
+    }
+  }
+
+  function calcAccuracy(a, b) {
+    const dr = a[0] - b[0];
+    const dg = a[1] - b[1];
+    const db = a[2] - b[2];
+    const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+    const maxDist = Math.sqrt(255 * 255 * 3);
+    const pct = Math.max(0, Math.min(100, Math.round((1 - dist / maxDist) * 1000) / 10));
+    return pct;
+  }
+
+  function buildTubes() {
+    el.tubesRow.innerHTML = "";
+    for (const t of TUBES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tube";
+      btn.dataset.id = t.id;
+      btn.innerHTML = `
+        <div class="tube-dot" style="background:${t.hex}"></div>
+        <div class="tube-label">${t.label}</div>
+        <div class="tube-amt">0ml</div>
+      `;
+      btn.addEventListener("click", () => {
+        if (inResult || isStirring) return;
+        amounts[t.id] = (amounts[t.id] || 0) + 1;
+        isDirty = true;
+        updateMl();
+        updateBtn();
+      });
+      el.tubesRow.appendChild(btn);
+    }
+  }
+
+  function showResult() {
+    const shade = SHADES[currentIdx];
+    const mixed = mixRgb(amounts);
+    const score = calcAccuracy(mixed, shade.rgb);
+    if (!bestScores[shade.level] || score > bestScores[shade.level]) {
+      bestScores[shade.level] = score;
+      saveScores();
+    }
+    el.scoreBadge.textContent = `High: ${overallHigh()}%`;
+    el.resTargetSwatch.style.background = rgbStr(shade.rgb);
+    el.resMixSwatch.style.background = rgbStr(mixed);
+    el.resultScore.textContent = `${score}%`;
+    el.resultScore.style.color = score >= 95 ? "var(--good)" : score >= 82 ? "var(--warn)" : "var(--bad)";
+    el.resultVerdict.textContent =
+      score >= 97 ? "Flawless match!" :
+      score >= 90 ? "Dead close — brilliant mix." :
+      score >= 80 ? "Solid attempt, tweak the ratio." :
+      "Way off — check the hint or retry.";
+
+    inResult = true;
+    el.targetCard.classList.add("hidden");
+    el.resultCard.classList.remove("hidden");
+    el.rackArea.classList.add("hidden-rack");
+    el.resultActions.classList.remove("hidden");
+  }
+
+  el.actionBtn.addEventListener("click", () => {
+    if (inResult || isStirring || totalMl() <= 0) return;
+    if (isDirty) {
+      isStirring = true;
+      stirProgress = 0;
+      updateBtn();
+    } else {
+      showResult();
+    }
+  });
+
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = el.canvas.getBoundingClientRect();
+    el.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    el.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+
+  function draw() {
+    resizeCanvas();
+    const w = el.canvas.getBoundingClientRect().width;
+    const h = el.canvas.getBoundingClientRect().height;
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) * 0.36;
+
+    // Bowl rim
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+    ctx.fillStyle = "#2d2d38";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#48485a";
+    ctx.stroke();
+
+    // Inner fill
+    if (isStirring) {
+      stirProgress += 0.04;
+      stirAngle += 0.28;
+      const target = mixRgb(amounts);
+      baseRgb = [
+        Math.round(baseRgb[0] + (target[0] - baseRgb[0]) * 0.14),
+        Math.round(baseRgb[1] + (target[1] - baseRgb[1]) * 0.14),
+        Math.round(baseRgb[2] + (target[2] - baseRgb[2]) * 0.14)
+      ];
+      if (stirProgress >= 1) {
+        baseRgb = target;
+        isStirring = false;
+        isDirty = false;
+        updateBtn();
+      }
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = rgbStr(baseRgb);
+    ctx.fill();
+
+    // Unstirred paint blobs
+    if (totalMl() > 0 && (isDirty || isStirring)) {
+      let i = 0;
+      for (const t of TUBES) {
+        const count = amounts[t.id] || 0;
+        if (count <= 0) continue;
+        const ang = (i * 1.25) + stirAngle;
+        const dist = radius * 0.42 * (isStirring ? (1 - stirProgress * 0.7) : 1);
+        const bx = cx + Math.cos(ang) * dist;
+        const by = cy + Math.sin(ang) * dist;
+        const br = Math.min(radius * 0.36, 12 + count * 4);
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fillStyle = t.hex;
+        ctx.globalAlpha = isStirring ? Math.max(0.15, 1 - stirProgress) : 0.92;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        i++;
+      }
+    }
+
+    // Subtle specular highlight
+    ctx.beginPath();
+    ctx.arc(cx - radius * 0.28, cy - radius * 0.28, radius * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  function loadRound(idx) {
+    currentIdx = ((idx % SHADES.length) + SHADES.length) % SHADES.length;
+    inResult = false;
+    amounts = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+    baseRgb = [36, 36, 44];
+    isDirty = false;
+    isStirring = false;
+    stirProgress = 0;
+
+    const shade = SHADES[currentIdx];
+    Array.from(el.tubesRow.children).forEach(node => {
+      node.classList.toggle("locked", !shade.unlock.includes(node.dataset.id));
+    });
+
+    updateMl();
+    updateBtn();
+    el.roundBadge.textContent = `${shade.level} / 100`;
+    el.scoreBadge.textContent = `High: ${overallHigh()}%`;
+    el.targetSwatch.style.background = rgbStr(shade.rgb);
+    el.targetName.textContent = shade.name;
+
+    const best = bestScores[shade.level];
+    el.bestPill.textContent = best ? `Level Best: ${best}%` : "";
+    el.bestPill.classList.toggle("hidden", !best);
+
+    const hintParts = Object.entries(shade.recipe)
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => `${v * 10}ml ${k.charAt(0).toUpperCase() + k.slice(1)}`);
+    el.recipeBox.textContent = `Hint recipe: ${hintParts.join(" + ")}`;
+    el.recipeBox.classList.add("hidden");
+
+    el.targetCard.classList.remove("hidden");
+    el.resultCard.classList.add("hidden");
+    el.resultActions.classList.add("hidden");
+    el.rackArea.classList.remove("hidden-rack");
+  }
+
+  el.retryBtn.addEventListener("click", () => loadRound(currentIdx));
+  el.nextBtn.addEventListener("click", () => loadRound(currentIdx + 1));
+  el.clearBowlBtn.addEventListener("click", () => {
+    if (!inResult && !isStirring) loadRound(currentIdx);
+  });
+  el.hintToggleBtn.addEventListener("click", () => {
+    el.recipeBox.classList.toggle("hidden");
+  });
+
+  buildTubes();
+  loadRound(0);
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
