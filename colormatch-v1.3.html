@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ColorMatch — 100-Level Challenge</title>
+<style>
+  :root {
+    --bg: #121216;
+    --card: #1d1d24;
+    --card-2: #272730;
+    --text: #f3f3f7;
+    --muted: #9e9eb0;
+    --accent: #7c5cff;
+    --good: #2dd4bf;
+    --warn: #f59e0b;
+    --bad: #f43f5e;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .hidden { display: none !important; }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 14px 16px;
+    gap: 10px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .badge {
+    background: var(--card);
+    border: 1px solid #30303c;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+  .badge.score { color: var(--good); }
+  .badge.coins { color: var(--gold); }
+  .top-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: var(--card);
+    border: 1px solid #30303c;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid #2b2b36;
+    border-radius: 18px;
+    padding: 12px 14px;
+  }
+  .target-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .swatch {
+    width: 76px;
+    height: 76px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.16);
+    flex-shrink: 0;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.2);
+  }
+  .target-meta { flex: 1; min-width: 0; }
+  .target-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .target-name {
+    font-size: 18px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .best-pill {
+    display: inline-block;
+    margin-top: 6px;
+    background: rgba(45, 212, 191, 0.14);
+    color: var(--good);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .recipe-box {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--card-2);
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 180px;
+    background: radial-gradient(circle at 50% 45%, #23232c 0%, #15151a 75%);
+    border: 1px solid #2b2b36;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #bowlCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .ml-tag {
+    position: absolute;
+    bottom: 10px;
+    right: 12px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .clear-btn {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .toast {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(18, 18, 22, 0.92);
+    border: 1px solid rgba(251, 191, 36, 0.45);
+    color: var(--gold);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .rack-area {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rack-area.hidden-rack { display: none; }
+  .tubes-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .tube {
+    background: var(--card);
+    border: 1px solid #30303c;
+    border-radius: 14px;
+    padding: 8px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.08s ease;
+  }
+  .tube:active { transform: scale(0.93); }
+  .tube.locked {
+    opacity: 0.72;
+    border-style: dashed;
+    border-color: rgba(251, 191, 36, 0.45);
+  }
+  .tube.locked .tube-dot {
+    filter: grayscale(0.75) brightness(0.65);
+  }
+  .tube-dot {
+    width: 28px;
+    height: 36px;
+    border-radius: 8px 8px 12px 12px;
+    border: 2px solid rgba(255,255,255,0.22);
+    box-shadow: inset 0 -6px 10px rgba(0,0,0,0.25);
+  }
+  .tube-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .tube-amt {
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .tube.locked .tube-amt {
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+  }
+  .primary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .primary-btn:active:not(:disabled) { transform: scale(0.98); }
+
+  .result-card {
+    text-align: center;
+  }
+  .result-compare {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+  .cmp-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .cmp-swatch {
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.18);
+  }
+  .result-score {
+    font-size: 32px;
+    font-weight: 900;
+    margin: 2px 0;
+  }
+  .result-verdict {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .result-reward {
+    display: inline-block;
+    margin-top: 4px;
+    background: rgba(251, 191, 36, 0.14);
+    color: var(--gold);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .result-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .secondary-btn {
+    border: 1px solid #383846;
+    background: var(--card-2);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Shop modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 20;
+  }
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid #363646;
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 17px; font-weight: 800; }
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-2);
+    border: 1px solid #343442;
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .shop-left { display: flex; align-items: center; gap: 10px; }
+  .shop-dot {
+    width: 24px; height: 30px;
+    border-radius: 7px;
+    border: 2px solid rgba(255,255,255,0.2);
+  }
+  .shop-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    background: var(--gold);
+    color: #121216;
+  }
+  .shop-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .shop-owned {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--good);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <div class="badge" id="roundBadge">1 / 100</div>
+      <div class="badge score" id="scoreBadge">High: 0%</div>
+      <div class="badge coins" id="coinsBadge">0c</div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="shopOpenBtn" type="button">Shop</button>
+      <button class="icon-btn" id="hintToggleBtn" type="button">Hint</button>
+    </div>
+  </header>
+
+  <section class="card" id="targetCard">
+    <div class="target-row">
+      <div class="swatch" id="targetSwatch"></div>
+      <div class="target-meta">
+        <div class="target-label">Target Shade</div>
+        <div class="target-name" id="targetName">Warm Coral</div>
+        <div class="best-pill hidden" id="bestPill">Level Best: 0%</div>
+      </div>
+    </div>
+    <div class="recipe-box hidden" id="recipeBox"></div>
+  </section>
+
+  <section class="card result-card hidden" id="resultCard">
+    <div class="result-compare">
+      <div class="cmp-box">
+        <div class="cmp-swatch" id="resTargetSwatch"></div>
+        <span>Target</span>
+      </div>
+      <div class="cmp-box">
+        <div class="cmp-swatch" id="resMixSwatch"></div>
+        <span>Your Mix</span>
+      </div>
+    </div>
+    <div class="result-score" id="resultScore">0%</div>
+    <div class="result-verdict" id="resultVerdict">Keep stirring!</div>
+    <div class="result-reward" id="resultReward">+0 coins</div>
+  </section>
+
+  <section class="stage">
+    <div class="toast hidden" id="toast"></div>
+    <canvas id="bowlCanvas"></canvas>
+    <button class="clear-btn" id="clearBowlBtn" type="button">Clear</button>
+    <div class="ml-tag" id="mlTag">0 ml</div>
+  </section>
+
+  <section class="rack-area" id="rackArea">
+    <div class="tubes-row" id="tubesRow"></div>
+    <button class="primary-btn" id="actionBtn" type="button" disabled>Add Paint to Mix</button>
+  </section>
+
+  <section class="result-actions hidden" id="resultActions">
+    <button class="secondary-btn" id="retryBtn" type="button">Retry</button>
+    <button class="primary-btn" id="nextBtn" type="button">Next Level</button>
+  </section>
+</div>
+
+<div class="modal-backdrop hidden" id="shopModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Paint Shop</div>
+      <button class="icon-btn" id="shopCloseBtn" type="button">Close</button>
+    </div>
+    <div style="font-size:12px;color:var(--muted);">
+      Unlocking a tube expands the target shades to include it—every level stays solvable.
+    </div>
+    <div id="shopList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button class="icon-btn" id="resetEconBtn" type="button" style="margin-top:4px;color:var(--bad);">
+      Reset Coins & Tubes (Debug)
+    </button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TUBES = [
+    { id: "red",   label: "Red",   rgb: [230, 46, 46],   hex: "#e62e2e", price: 0 },
+    { id: "green", label: "Green", rgb: [38, 196, 86],   hex: "#26c456", price: 100 },
+    { id: "blue",  label: "Blue",  rgb: [44, 108, 240],  hex: "#2c6cf0", price: 250 },
+    { id: "white", label: "White", rgb: [248, 248, 250], hex: "#f8f8fa", price: 0 },
+    { id: "black", label: "Black", rgb: [22, 22, 26],    hex: "#16161a", price: 500 }
+  ];
+
+  const ADJ = [
+    "Soft","Warm","Deep","Cool","Bright","Muted","Velvet","Dusty","Vivid","Pale",
+    "Smoky","Rich","Pastel","Crisp","Golden","Icy","Misty","Royal","Satin","Urban"
+  ];
+  const NOUN = [
+    "Coral","Sage","Cobalt","Amber","Plum","Mint","Slate","Teal","Berry","Olive",
+    "Rose","Sky","Ember","Jade","Indigo","Clay","Frost","Pine","Blush","Graphite"
+  ];
+
+  const SCORE_KEY = "cm_best_scores_v1";
+  const ECON_KEY  = "cm_economy_v1";
+
+  let bestScores = {};
+  try { bestScores = JSON.parse(localStorage.getItem(SCORE_KEY) || "{}") || {}; } catch (_) {}
+
+  let economy = { coins: 0, unlocked: ["red", "white"] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(ECON_KEY) || "null");
+    if (saved && Array.isArray(saved.unlocked) && saved.unlocked.length >= 2) {
+      economy = { coins: Number(saved.coins) || 0, unlocked: saved.unlocked };
+    }
+  } catch (_) {}
+
+  function saveScores() {
+    try { localStorage.setItem(SCORE_KEY, JSON.stringify(bestScores)); } catch (_) {}
+  }
+  function saveEconomy() {
+    try { localStorage.setItem(ECON_KEY, JSON.stringify(economy)); } catch (_) {}
+  }
+
+  function overallHigh() {
+    const vals = Object.values(bestScores);
+    return vals.length ? Math.max(...vals) : 0;
+  }
+
+  function mixRgb(amt) {
+    const total = (amt.red||0) + (amt.green||0) + (amt.blue||0) + (amt.white||0) + (amt.black||0);
+    if (total <= 0) return [36, 36, 44];
+    let r = 0, g = 0, b = 0;
+    for (const t of TUBES) {
+      const w = (amt[t.id] || 0) / total;
+      r += t.rgb[0] * w;
+      g += t.rgb[1] * w;
+      b += t.rgb[2] * w;
+    }
+    return [Math.round(r), Math.round(g), Math.round(b)];
+  }
+
+  function generateLevelShade(level) {
+    const pool = economy.unlocked.filter(id => TUBES.some(t => t.id === id));
+    const recipe = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+    const totalParts = Math.min(6, 2 + Math.floor(Math.random() * 3) + (pool.length >= 4 ? 1 : 0));
+
+    const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+    const count = Math.min(pool.length, pool.length === 2 ? 2 : 2 + (Math.random() < 0.45 ? 1 : 0));
+    const chosen = shuffled.slice(0, count);
+
+    for (let i = 0; i < totalParts; i++) {
+      const id = chosen[i % chosen.length];
+      recipe[id] += 1;
+    }
+
+    const rgb = mixRgb(recipe);
+    const name = `${ADJ[(level * 3 + Math.floor(Math.random() * 5)) % ADJ.length]} ${NOUN[(level * 7 + Math.floor(Math.random() * 9)) % NOUN.length]}`;
+    return { level, name, recipe, rgb };
+  }
+
+  const el = {
+    roundBadge: document.getElementById("roundBadge"),
+    scoreBadge: document.getElementById("scoreBadge"),
+    coinsBadge: document.getElementById("coinsBadge"),
+    shopOpenBtn: document.getElementById("shopOpenBtn"),
+    shopCloseBtn: document.getElementById("shopCloseBtn"),
+    shopModal: document.getElementById("shopModal"),
+    shopList: document.getElementById("shopList"),
+    resetEconBtn: document.getElementById("resetEconBtn"),
+    hintToggleBtn: document.getElementById("hintToggleBtn"),
+    toast: document.getElementById("toast"),
+    targetCard: document.getElementById("targetCard"),
+    targetSwatch: document.getElementById("targetSwatch"),
+    targetName: document.getElementById("targetName"),
+    bestPill: document.getElementById("bestPill"),
+    recipeBox: document.getElementById("recipeBox"),
+    resultCard: document.getElementById("resultCard"),
+    resTargetSwatch: document.getElementById("resTargetSwatch"),
+    resMixSwatch: document.getElementById("resMixSwatch"),
+    resultScore: document.getElementById("resultScore"),
+    resultVerdict: document.getElementById("resultVerdict"),
+    resultReward: document.getElementById("resultReward"),
+    canvas: document.getElementById("bowlCanvas"),
+    clearBowlBtn: document.getElementById("clearBowlBtn"),
+    mlTag: document.getElementById("mlTag"),
+    rackArea: document.getElementById("rackArea"),
+    tubesRow: document.getElementById("tubesRow"),
+    actionBtn: document.getElementById("actionBtn"),
+    resultActions: document.getElementById("resultActions"),
+    retryBtn: document.getElementById("retryBtn"),
+    nextBtn: document.getElementById("nextBtn")
+  };
+
+  const ctx = el.canvas.getContext("2d");
+  let currentIdx = 0;
+  let currentShade = null;
+  let amounts = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+  let baseRgb = [36, 36, 44];
+  let inResult = false;
+  let isDirty = false;
+  let isStirring = false;
+  let stirAngle = 0;
+  let stirProgress = 0;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 1800);
+  }
+
+  function rgbStr(c) { return `rgb(${c[0]}, ${c[1]}, ${c[2]})`; }
+
+  function totalMl() {
+    return (amounts.red + amounts.green + amounts.blue + amounts.white + amounts.black) * 10;
+  }
+
+  function updateBadges() {
+    el.coinsBadge.textContent = `${economy.coins}c`;
+    el.scoreBadge.textContent = `High: ${overallHigh()}%`;
+  }
+
+  function updateMl() {
+    el.mlTag.textContent = `${totalMl()} ml`;
+    for (const child of el.tubesRow.children) {
+      const id = child.dataset.id;
+      const locked = !economy.unlocked.includes(id);
+      const tube = TUBES.find(t => t.id === id);
+      const amtEl = child.querySelector(".tube-amt");
+      if (amtEl) {
+        amtEl.textContent = locked ? `${tube.price}c` : `${(amounts[id] || 0) * 10}ml`;
+      }
+    }
+  }
+
+  function updateBtn() {
+    const hasPaint = totalMl() > 0;
+    if (isStirring) {
+      el.actionBtn.textContent = "Stirring...";
+      el.actionBtn.disabled = true;
+    } else if (!hasPaint) {
+      el.actionBtn.textContent = "Add Paint to Mix";
+      el.actionBtn.disabled = true;
+    } else if (isDirty) {
+      el.actionBtn.textContent = "Stir Paint";
+      el.actionBtn.disabled = false;
+    } else {
+      el.actionBtn.textContent = "Submit Mix";
+      el.actionBtn.disabled = false;
+    }
+  }
+
+  function calcAccuracy(a, b) {
+    const dr = a[0] - b[0];
+    const dg = a[1] - b[1];
+    const db = a[2] - b[2];
+    const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+    const maxDist = Math.sqrt(255 * 255 * 3);
+    return Math.max(0, Math.min(100, Math.round((1 - dist / maxDist) * 1000) / 10));
+  }
+
+  function syncTubeLocks() {
+    Array.from(el.tubesRow.children).forEach(node => {
+      const id = node.dataset.id;
+      node.classList.toggle("locked", !economy.unlocked.includes(id));
+    });
+    updateMl();
+  }
+
+  function buyTube(id) {
+    const tube = TUBES.find(t => t.id === id);
+    if (!tube || economy.unlocked.includes(id)) return;
+    if (economy.coins < tube.price) {
+      showToast(`Need ${tube.price}c for ${tube.label} (have ${economy.coins}c)`);
+      return;
+    }
+    economy.coins -= tube.price;
+    economy.unlocked.push(id);
+    saveEconomy();
+    updateBadges();
+    syncTubeLocks();
+    renderShop();
+    showToast(`Unlocked ${tube.label}! New shades in rotation.`);
+  }
+
+  function renderShop() {
+    el.shopList.innerHTML = "";
+    for (const t of TUBES) {
+      const owned = economy.unlocked.includes(t.id);
+      const row = document.createElement("div");
+      row.className = "shop-item";
+      row.innerHTML = `
+        <div class="shop-left">
+          <div class="shop-dot" style="background:${t.hex}"></div>
+          <div>
+            <div style="font-weight:800;font-size:14px;">${t.label}</div>
+            <div style="font-size:11px;color:var(--muted);">${owned ? "In your rack" : `Cost: ${t.price} coins`}</div>
+          </div>
+        </div>
+      `;
+      const right = document.createElement("div");
+      if (owned) {
+        right.innerHTML = `<span class="shop-owned">Unlocked</span>`;
+      } else {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "shop-btn";
+        btn.textContent = `Buy ${t.price}c`;
+        btn.disabled = economy.coins < t.price;
+        btn.addEventListener("click", () => buyTube(t.id));
+        right.appendChild(btn);
+      }
+      row.appendChild(right);
+      el.shopList.appendChild(row);
+    }
+  }
+
+  function buildTubes() {
+    el.tubesRow.innerHTML = "";
+    for (const t of TUBES) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tube";
+      btn.dataset.id = t.id;
+      btn.innerHTML = `
+        <div class="tube-dot" style="background:${t.hex}"></div>
+        <div class="tube-label">${t.label}</div>
+        <div class="tube-amt">0ml</div>
+      `;
+      btn.addEventListener("click", () => {
+        if (inResult || isStirring) return;
+        if (!economy.unlocked.includes(t.id)) {
+          buyTube(t.id);
+          return;
+        }
+        amounts[t.id] = (amounts[t.id] || 0) + 1;
+        isDirty = true;
+        updateMl();
+        updateBtn();
+      });
+      el.tubesRow.appendChild(btn);
+    }
+    syncTubeLocks();
+  }
+
+  function showResult() {
+    const shade = currentShade;
+    const mixed = mixRgb(amounts);
+    const score = calcAccuracy(mixed, shade.rgb);
+    const prevBest = bestScores[shade.level] || 0;
+    const isNewBest = score > prevBest;
+
+    if (isNewBest) {
+      bestScores[shade.level] = score;
+      saveScores();
+    }
+
+    const earned = Math.max(10, Math.round(score * 0.45)) + (isNewBest ? 15 : 0);
+    economy.coins += earned;
+    saveEconomy();
+    updateBadges();
+
+    el.resTargetSwatch.style.background = rgbStr(shade.rgb);
+    el.resMixSwatch.style.background = rgbStr(mixed);
+    el.resultScore.textContent = `${score}%`;
+    el.resultScore.style.color = score >= 95 ? "var(--good)" : score >= 82 ? "var(--warn)" : "var(--bad)";
+    el.resultVerdict.textContent =
+      score >= 97 ? "Flawless match!" :
+      score >= 90 ? "Dead close — brilliant mix." :
+      score >= 80 ? "Solid attempt, tweak the ratio." :
+      "Way off — check the hint or retry.";
+    el.resultReward.textContent = `+${earned} coins${isNewBest ? " (New Best!)" : ""}`;
+
+    inResult = true;
+    el.targetCard.classList.add("hidden");
+    el.resultCard.classList.remove("hidden");
+    el.rackArea.classList.add("hidden-rack");
+    el.resultActions.classList.remove("hidden");
+  }
+
+  el.actionBtn.addEventListener("click", () => {
+    if (inResult || isStirring || totalMl() <= 0) return;
+    if (isDirty) {
+      isStirring = true;
+      stirProgress = 0;
+      updateBtn();
+    } else {
+      showResult();
+    }
+  });
+
+  function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = el.canvas.getBoundingClientRect();
+    el.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+    el.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resizeCanvas);
+
+  function draw() {
+    resizeCanvas();
+    const w = el.canvas.getBoundingClientRect().width;
+    const h = el.canvas.getBoundingClientRect().height;
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) * 0.36;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+    ctx.fillStyle = "#2d2d38";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#48485a";
+    ctx.stroke();
+
+    if (isStirring) {
+      stirProgress += 0.04;
+      stirAngle += 0.28;
+      const target = mixRgb(amounts);
+      baseRgb = [
+        Math.round(baseRgb[0] + (target[0] - baseRgb[0]) * 0.14),
+        Math.round(baseRgb[1] + (target[1] - baseRgb[1]) * 0.14),
+        Math.round(baseRgb[2] + (target[2] - baseRgb[2]) * 0.14)
+      ];
+      if (stirProgress >= 1) {
+        baseRgb = target;
+        isStirring = false;
+        isDirty = false;
+        updateBtn();
+      }
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = rgbStr(baseRgb);
+    ctx.fill();
+
+    if (totalMl() > 0 && (isDirty || isStirring)) {
+      let i = 0;
+      for (const t of TUBES) {
+        const count = amounts[t.id] || 0;
+        if (count <= 0) continue;
+        const ang = (i * 1.25) + stirAngle;
+        const dist = radius * 0.42 * (isStirring ? (1 - stirProgress * 0.7) : 1);
+        const bx = cx + Math.cos(ang) * dist;
+        const by = cy + Math.sin(ang) * dist;
+        const br = Math.min(radius * 0.36, 12 + count * 4);
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fillStyle = t.hex;
+        ctx.globalAlpha = isStirring ? Math.max(0.15, 1 - stirProgress) : 0.92;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        i++;
+      }
+    }
+
+    ctx.beginPath();
+    ctx.arc(cx - radius * 0.28, cy - radius * 0.28, radius * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    ctx.fill();
+
+    requestAnimationFrame(draw);
+  }
+
+  function loadRound(idx, generateNew = true) {
+    currentIdx = ((idx % 100) + 100) % 100;
+    const level = currentIdx + 1;
+    inResult = false;
+    amounts = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+    baseRgb = [36, 36, 44];
+    isDirty = false;
+    isStirring = false;
+    stirProgress = 0;
+
+    if (generateNew || !currentShade || currentShade.level !== level) {
+      currentShade = generateLevelShade(level);
+    }
+
+    syncTubeLocks();
+    updateBadges();
+    updateBtn();
+
+    el.roundBadge.textContent = `${level} / 100`;
+    el.targetSwatch.style.background = rgbStr(currentShade.rgb);
+    el.targetName.textContent = currentShade.name;
+
+    const best = bestScores[level];
+    el.bestPill.textContent = best ? `Level Best: ${best}%` : "";
+    el.bestPill.classList.toggle("hidden", !best);
+
+    const hintParts = Object.entries(currentShade.recipe)
+      .filter(([, v]) => v > 0)
+      .map(([k, v]) => `${v * 10}ml ${k.charAt(0).toUpperCase() + k.slice(1)}`);
+    el.recipeBox.textContent = `Hint recipe: ${hintParts.join(" + ")}`;
+    el.recipeBox.classList.add("hidden");
+
+    el.targetCard.classList.remove("hidden");
+    el.resultCard.classList.add("hidden");
+    el.resultActions.classList.add("hidden");
+    el.rackArea.classList.remove("hidden-rack");
+  }
+
+  el.shopOpenBtn.addEventListener("click", () => {
+    renderShop();
+    el.shopModal.classList.remove("hidden");
+  });
+  el.shopCloseBtn.addEventListener("click", () => el.shopModal.classList.add("hidden"));
+  el.resetEconBtn.addEventListener("click", () => {
+    economy = { coins: 0, unlocked: ["red", "white"] };
+    bestScores = {};
+    saveEconomy();
+    saveScores();
+    renderShop();
+    loadRound(0, true);
+    showToast("Reset to Red + White & 0c");
+  });
+
+  el.retryBtn.addEventListener("click", () => loadRound(currentIdx, false));
+  el.nextBtn.addEventListener("click", () => loadRound(currentIdx + 1, true));
+  el.clearBowlBtn.addEventListener("click", () => {
+    if (!inResult && !isStirring) {
+      amounts = { red: 0, green: 0, blue: 0, white: 0, black: 0 };
+      baseRgb = [36, 36, 44];
+      isDirty = false;
+      updateMl();
+      updateBtn();
+    }
+  });
+  el.hintToggleBtn.addEventListener("click", () => {
+    el.recipeBox.classList.toggle("hidden");
+  });
+
+  buildTubes();
+  loadRound(0, true);
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
